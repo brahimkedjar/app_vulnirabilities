@@ -1,0 +1,5 @@
+# VulnScan Pro – optional dependencies
+# Core functionality requires only Python 3.10+ stdlib.
+# Install the package below for enhanced HTTP session handling in web scanning.
+
+requests>=2.28.0

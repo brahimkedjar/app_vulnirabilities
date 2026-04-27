@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+.env
+.claude/
+
+# Local scan artifacts
+anam_.html
+anam_pentest_results.txt
+test_scan.json
+ULTIMATE_ADHAHI_LOOT.json
+vulns.json
+website_scan.json
+web_scan.sarif

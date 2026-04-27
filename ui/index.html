@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VulnScan Pro Control Center</title>
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div class="ambient ambient-a"></div>
+  <div class="ambient ambient-b"></div>
+  <header class="shell-header">
+    <div class="brand-lockup">
+      <span class="brand-mark">V</span>
+      <div>
+        <p class="eyebrow">Security Engineering Suite</p>
+        <h1>VulnScan Pro</h1>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span class="status-dot"></span>
+      <span id="health-indicator">Ready</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="hero panel">
+      <div class="hero-copy">
+        <p class="eyebrow">Local Browser Interface</p>
+        <h2>Scan codebases and live URLs from one modern console.</h2>
+        <p class="lede">
+          Launch scans against a file, folder, or website, monitor progress, inspect findings,
+          and export polished reports without touching raw command-line flags every time.
+        </p>
+      </div>
+      <div class="hero-grid">
+        <div class="hero-card">
+          <span class="hero-value">Code</span>
+          <p>Static analysis, taint flow, secrets, and dependency audit.</p>
+        </div>
+        <div class="hero-card">
+          <span class="hero-value">Web</span>
+          <p>Headers, cookies, forms, and active probing on authorized targets.</p>
+        </div>
+        <div class="hero-card">
+          <span class="hero-value">Exports</span>
+          <p>Text, JSON, SARIF, and HTML from the same scan session.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <section class="panel control-panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Launch Scan</p>
+            <h3>Target and options</h3>
+          </div>
+          <span class="pill pill-muted" id="target-kind">Awaiting target</span>
+        </div>
+
+        <form id="scan-form" class="scan-form">
+          <label class="field field-wide">
+            <span>Target path or URL</span>
+            <input id="target-input" name="target" type="text" placeholder="C:\project or https://example.com" autocomplete="off" required>
+          </label>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>Minimum severity</span>
+              <select id="min-severity">
+                <option value="">All severities</option>
+                <option value="LOW">Low+</option>
+                <option value="MEDIUM">Medium+</option>
+                <option value="HIGH">High+</option>
+                <option value="CRITICAL">Critical only</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Language override</span>
+              <input id="language-input" type="text" placeholder="Optional, ex: python">
+            </label>
+            <label class="field">
+              <span>Web depth</span>
+              <input id="depth-input" type="number" min="0" max="5" value="2">
+            </label>
+            <label class="field">
+              <span>Timeout (seconds)</span>
+              <input id="timeout-input" type="number" min="0" value="10">
+            </label>
+          </div>
+
+          <section class="subpanel">
+            <div class="subpanel-head">
+              <div>
+                <p class="eyebrow">Web Profile</p>
+                <h4>Authenticated and scoped URL scanning</h4>
+              </div>
+              <p class="helper-copy">Use only on environments you own or are explicitly authorized to test.</p>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>Allowed hosts</span>
+                <input id="allowed-hosts-input" type="text" placeholder="Optional, comma separated hostnames">
+              </label>
+              <label class="field">
+                <span>User-Agent override</span>
+                <input id="user-agent-input" type="text" placeholder="Optional custom user agent">
+              </label>
+              <label class="field">
+                <span>Request delay (seconds)</span>
+                <input id="request-delay-input" type="number" min="0" max="5" step="0.1" value="0">
+              </label>
+              <label class="field">
+                <span>Maximum pages</span>
+                <input id="max-pages-input" type="number" min="0" value="50">
+              </label>
+            </div>
+            <p class="helper-copy">Timeout applies to each HTTP request. Use 0 or any value above 30 for infinite timeout. Use 0 or any value above 100 for an infinite page cap. Recommended interactive range: 10 to 15 seconds and 25 to 50 pages.</p>
+            <div class="form-grid two-wide">
+              <label class="field field-wide">
+                <span>Custom headers</span>
+                <textarea id="request-headers-input" rows="4" placeholder="Authorization: Bearer ...&#10;X-Environment: staging"></textarea>
+              </label>
+              <label class="field field-wide">
+                <span>Cookies</span>
+                <textarea id="cookies-input" rows="4" placeholder="session=abc123&#10;csrftoken=xyz456"></textarea>
+              </label>
+            </div>
+          </section>
+
+          <div class="toggle-grid">
+            <label class="toggle-card">
+              <input id="toggle-active" type="checkbox" checked>
+              <div>
+                <strong>Active web scan</strong>
+                <p>Enable payload-based probing for URL targets.</p>
+              </div>
+            </label>
+            <label class="toggle-card">
+              <input id="toggle-taint" type="checkbox" checked>
+              <div>
+                <strong>Taint analysis</strong>
+                <p>Track user-controlled flow into dangerous sinks.</p>
+              </div>
+            </label>
+            <label class="toggle-card">
+              <input id="toggle-secrets" type="checkbox" checked>
+              <div>
+                <strong>Secret detection</strong>
+                <p>Flag exposed tokens, keys, and high-entropy strings.</p>
+              </div>
+            </label>
+            <label class="toggle-card">
+              <input id="toggle-deps" type="checkbox" checked>
+              <div>
+                <strong>Dependency audit</strong>
+                <p>Query OSV for pinned package vulnerabilities.</p>
+              </div>
+            </label>
+          </div>
+
+          <label class="field field-wide">
+            <span>Exclude path regexes</span>
+            <input id="exclude-input" type="text" placeholder="Optional, comma separated regex patterns">
+          </label>
+
+          <div class="action-row">
+            <button id="scan-button" type="submit" class="primary-button">Start Scan</button>
+            <p class="helper-copy">Authorized web testing only. File scans stay local to this machine.</p>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel scope-panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Scope Document</p>
+            <h3>Upload signed scope JSON</h3>
+          </div>
+          <span id="scope-pill" class="pill pill-muted">Not loaded</span>
+        </div>
+        <div id="scope-drop-zone" class="scope-drop-zone" tabindex="0" role="button"
+             aria-label="Drop scope JSON here or click to browse">
+          <p>Drop <code>scope.json</code> here or
+            <label for="scope-file-input" class="scope-file-label">browse</label>
+          </p>
+          <input id="scope-file-input" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div id="scope-info" class="scope-info" hidden></div>
+        <div class="action-row">
+          <button id="scope-clear-btn" type="button" class="ghost-button" hidden>Clear scope</button>
+        </div>
+      </section>
+
+      <section class="panel status-panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Run State</p>
+            <h3>Live job status</h3>
+          </div>
+          <span id="job-pill" class="pill pill-muted">Idle</span>
+        </div>
+
+        <div class="status-card">
+          <div class="status-row">
+            <span>Current target</span>
+            <strong id="status-target">No scan launched yet.</strong>
+          </div>
+          <div class="progress-track">
+            <div id="progress-bar" class="progress-bar"></div>
+          </div>
+          <div class="status-grid">
+            <div>
+              <span class="meta-label">Job ID</span>
+              <strong id="status-job-id">-</strong>
+            </div>
+            <div>
+              <span class="meta-label">Started</span>
+              <strong id="status-started">-</strong>
+            </div>
+            <div>
+              <span class="meta-label">Completed</span>
+              <strong id="status-completed">-</strong>
+            </div>
+            <div>
+              <span class="meta-label">Elapsed</span>
+              <strong id="status-elapsed">-</strong>
+            </div>
+          </div>
+          <p id="status-message" class="helper-copy">Submit a scan to populate this panel.</p>
+        </div>
+
+        <div class="export-row" id="export-row">
+          <a id="export-html" class="ghost-button disabled-link" href="#" target="_blank" rel="noreferrer">HTML report</a>
+          <a id="export-json" class="ghost-button disabled-link" href="#" target="_blank" rel="noreferrer">JSON</a>
+          <a id="export-sarif" class="ghost-button disabled-link" href="#" target="_blank" rel="noreferrer">SARIF</a>
+          <a id="export-text" class="ghost-button disabled-link" href="#" target="_blank" rel="noreferrer">Text</a>
+        </div>
+      </section>
+
+      <section class="panel pipeline-panel" id="pipeline-panel" hidden>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Pipeline Progress</p>
+            <h3>Live tool updates</h3>
+          </div>
+          <span id="pipeline-pct" class="pill pill-muted">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="pipeline-bar" class="progress-bar"></div>
+        </div>
+        <div id="pipeline-events" class="pipeline-events"></div>
+      </section>
+    </section>
+
+    <section class="results-grid">
+      <section class="panel summary-panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Summary</p>
+            <h3>Finding distribution</h3>
+          </div>
+        </div>
+        <div class="summary-cards" id="summary-cards">
+          <div class="metric-card">
+            <span class="metric-label">Total findings</span>
+            <strong id="metric-total">0</strong>
+          </div>
+          <div class="metric-card critical">
+            <span class="metric-label">Critical</span>
+            <strong id="metric-critical">0</strong>
+          </div>
+          <div class="metric-card high">
+            <span class="metric-label">High</span>
+            <strong id="metric-high">0</strong>
+          </div>
+          <div class="metric-card medium">
+            <span class="metric-label">Medium</span>
+            <strong id="metric-medium">0</strong>
+          </div>
+          <div class="metric-card low">
+            <span class="metric-label">Low</span>
+            <strong id="metric-low">0</strong>
+          </div>
+        </div>
+        <div class="stack-card" id="category-breakdown"></div>
+      </section>
+
+      <section class="panel findings-panel">
+        <div class="section-head findings-head">
+          <div>
+            <p class="eyebrow">Results</p>
+            <h3>Investigate findings</h3>
+          </div>
+          <div class="filter-row">
+            <input id="search-input" type="search" placeholder="Search id, file, category, fix...">
+            <div class="severity-filters" id="severity-filters">
+              <button type="button" class="filter-chip active" data-severity="ALL">All</button>
+              <button type="button" class="filter-chip" data-severity="CRITICAL">Critical</button>
+              <button type="button" class="filter-chip" data-severity="HIGH">High</button>
+              <button type="button" class="filter-chip" data-severity="MEDIUM">Medium</button>
+              <button type="button" class="filter-chip" data-severity="LOW">Low</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="empty-state" class="empty-state">
+          <h4>No results yet</h4>
+          <p>Run a scan to populate the dashboard and export reports.</p>
+        </div>
+        <div id="findings-list" class="findings-list"></div>
+      </section>
+    </section>
+  </main>
+
+  <template id="finding-template">
+    <article class="finding-card">
+      <div class="finding-top">
+        <div class="finding-meta">
+          <span class="severity-badge"></span>
+          <span class="source-badge"></span>
+          <span class="finding-id"></span>
+        </div>
+        <span class="finding-location"></span>
+      </div>
+      <h4 class="finding-name"></h4>
+      <p class="finding-description"></p>
+      <div class="finding-grid">
+        <div>
+          <span class="meta-label">Category</span>
+          <strong class="finding-category"></strong>
+        </div>
+        <div>
+          <span class="meta-label">Confidence</span>
+          <strong class="finding-confidence"></strong>
+        </div>
+      </div>
+      <div class="snippet-block">
+        <span class="meta-label">Code / context</span>
+        <code class="finding-snippet"></code>
+      </div>
+      <div class="fix-block">
+        <span class="meta-label">Recommended fix</span>
+        <p class="finding-fix"></p>
+      </div>
+      <div class="refs-block">
+        <span class="meta-label">References</span>
+        <div class="finding-refs"></div>
+      </div>
+    </article>
+  </template>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>
