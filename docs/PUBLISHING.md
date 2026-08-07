@@ -27,7 +27,7 @@ The `publish-pypi.yml` workflow uses PyPI Trusted Publishing and does not store 
 - Workflow: `publish-pypi.yml`
 - Environment: `pypi`
 
-After that one-time account setting, publish a GitHub Release. The workflow builds, verifies, and uploads the distribution.
+After that one-time account setting, set the repository variable `PYPI_PUBLISH_ENABLED` to `true`, then rerun the release workflow. The workflow builds, verifies, and uploads the distribution. Until then, users can install the wheel attached to each GitHub Release.
 
 ## npm
 

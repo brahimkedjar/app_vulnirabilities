@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/brahimkedjar/app_vulnirabilities/actions/workflows/ci.yml/badge.svg)](https://github.com/brahimkedjar/app_vulnirabilities/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/brahimkedjar/app_vulnirabilities/actions/workflows/codeql.yml/badge.svg)](https://github.com/brahimkedjar/app_vulnirabilities/actions/workflows/codeql.yml)
-[![PyPI](https://img.shields.io/pypi/v/vulnscan-pro)](https://pypi.org/project/vulnscan-pro/)
+[![GitHub Release](https://img.shields.io/github/v/release/brahimkedjar/app_vulnirabilities)](https://github.com/brahimkedjar/app_vulnirabilities/releases/latest)
 [![npm](https://img.shields.io/npm/v/@brahimkedjar/vulnscan-client)](https://www.npmjs.com/package/@brahimkedjar/vulnscan-client)
 [![License](https://img.shields.io/badge/license-Apache--2.0-0f766e)](LICENSE)
 
@@ -26,7 +26,7 @@ Website: [vulnscan-pro-nine.vercel.app](https://vulnscan-pro-nine.vercel.app)
 Python 3.10 or newer is required.
 
 ```bash
-pip install "vulnscan-pro[http]"
+python -m pip install "vulnscan-pro[http] @ https://github.com/brahimkedjar/app_vulnirabilities/releases/download/v2.0.0/vulnscan_pro-2.0.0-py3-none-any.whl"
 vulnscan --version
 ```
 
