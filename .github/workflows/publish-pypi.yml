@@ -28,6 +28,7 @@ jobs:
         run: gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber
 
   publish:
+    if: vars.PYPI_PUBLISH_ENABLED == 'true'
     needs: build
     runs-on: ubuntu-latest
     environment:
