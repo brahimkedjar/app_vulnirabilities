@@ -1,0 +1,5 @@
+include LICENSE
+include README.md
+exclude pentest_scanner.py
+recursive-include ui *.html *.css *.js *.svg
+recursive-include lab *.py

@@ -16,7 +16,7 @@ from .reporter import filter_findings, render_report, sort_findings, summarize_f
 from .web_scanner import WebScanner
 
 
-SCANNER_VERSION = "1.2.0"
+SCANNER_VERSION = "2.0.0"
 
 
 @dataclass(slots=True)

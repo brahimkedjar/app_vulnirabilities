@@ -6,7 +6,7 @@ Endpoints
 ---------
   GET  /                                  Browser UI (index.html)
   GET  /assets/*                          Static assets
-  GET  /api/health                        {"status":"ok","scanner":"VulnScan Pro","version":"2.0"}
+  GET  /api/health                        {"status":"ok","scanner":"VulnScan Pro","version":"2.0.0"}
   GET  /api/tools                         Tool availability dict
   POST /api/scope/validate                Validate a scope JSON → {valid, summary, error}
   POST /api/scan                          Launch scan → {job_id, status}
@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import mimetypes
+import os
 import queue
 import socketserver
 import threading
@@ -48,6 +49,7 @@ WEB_UI_MAX_DEPTH         = 5
 WEB_UI_MAX_TIMEOUT       = 30
 WEB_UI_MAX_REQUEST_DELAY = 5.0
 WEB_UI_MAX_PAGES         = 100
+MAX_JSON_BODY_BYTES      = 1_048_576
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
@@ -57,11 +59,12 @@ DEFAULT_PORT = 8765
 import sys
 sys.path.insert(0, str(Path(__file__).parent))
 
-from engine.service import ScanOptions, ScanResult, run_scan
+from engine.service import SCANNER_VERSION, ScanOptions, ScanResult, run_scan
 
 try:
-    from config import REPORTS_DIR
+    from config import MAX_SCAN_WORKERS, REPORTS_DIR
 except ImportError:
+    MAX_SCAN_WORKERS = 4
     REPORTS_DIR = Path("./reports")
 
 
@@ -131,7 +134,10 @@ class AppState:
         self._lock     = threading.Lock()
         self._jobs:   Dict[str, Dict] = {}
         self._queues: Dict[str, List[queue.Queue]] = {}
-        self._executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="scan")
+        self._executor = ThreadPoolExecutor(
+            max_workers=max(1, MAX_SCAN_WORKERS),
+            thread_name_prefix="scan",
+        )
 
     # ── Job management ────────────────────────────────────────────────────────
 
@@ -237,7 +243,7 @@ class VulnScanHandler(BaseHTTPRequestHandler):
         path   = parsed.path
 
         if path == "/api/health":
-            return self._json({"status": "ok", "scanner": "VulnScan Pro", "version": "2.0"})
+            return self._json({"status": "ok", "scanner": "VulnScan Pro", "version": SCANNER_VERSION})
         if path == "/api/tools":
             return self._handle_tools()
         if path == "/api/reports":
@@ -270,7 +276,7 @@ class VulnScanHandler(BaseHTTPRequestHandler):
     def _serve_file(self, path: Path) -> None:
         try:
             resolved = path.resolve()
-            if not str(resolved).startswith(str(UI_DIR.resolve())):
+            if not resolved.is_relative_to(UI_DIR.resolve()):
                 self.send_error(HTTPStatus.FORBIDDEN, "Forbidden")
                 return
         except (OSError, ValueError):
@@ -416,10 +422,10 @@ class VulnScanHandler(BaseHTTPRequestHandler):
         self._json({"reports": entries, "reports_dir": str(reports_dir)})
 
     def _handle_serve_report(self, path: str) -> None:
-        rel = path.lstrip("/reports/")
+        rel = path.removeprefix("/reports/")
         target = (Path(REPORTS_DIR) / rel).resolve()
         try:
-            if not str(target).startswith(str(Path(REPORTS_DIR).resolve())):
+            if not target.is_relative_to(Path(REPORTS_DIR).resolve()):
                 self.send_error(HTTPStatus.FORBIDDEN, "Forbidden")
                 return
         except (OSError, ValueError):
@@ -445,7 +451,11 @@ class VulnScanHandler(BaseHTTPRequestHandler):
         try:
             length = int(length_str)
         except ValueError:
-            length = 0
+            self.send_error(HTTPStatus.BAD_REQUEST, "Invalid Content-Length")
+            return None
+        if length < 0 or length > MAX_JSON_BODY_BYTES:
+            self.send_error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "JSON body too large")
+            return None
         raw = self.rfile.read(length)
         try:
             return json.loads(raw.decode("utf-8")) if raw else {}
@@ -463,9 +473,17 @@ class VulnScanHandler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def _cors_headers(self) -> None:
-        self.send_header("Access-Control-Allow-Origin",  "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        origin = self.headers.get("Origin")
+        allowed = {
+            item.strip()
+            for item in os.environ.get("WEB_CORS_ORIGINS", "").split(",")
+            if item.strip()
+        }
+        if origin and origin in allowed:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
 
 
 # ── Server factory ────────────────────────────────────────────────────────────
@@ -485,7 +503,7 @@ def create_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> Threadi
 
 # ── CLI entry point ───────────────────────────────────────────────────────────
 
-def main() -> None:
+def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="vulnscan_web",
         description="VulnScan Pro browser UI server (v2)",
@@ -494,7 +512,7 @@ def main() -> None:
     parser.add_argument("--port",        type=int, default=DEFAULT_PORT)
     parser.add_argument("--no-browser",  action="store_true",
                         help="Do not open the browser automatically")
-    args   = parser.parse_args()
+    args   = parser.parse_args(argv)
 
     server = create_server(args.host, args.port)
     host, port = server.server_address
@@ -512,6 +530,7 @@ def main() -> None:
     finally:
         server.app_state.shutdown()
         server.server_close()
+    return 0
 
 
 if __name__ == "__main__":

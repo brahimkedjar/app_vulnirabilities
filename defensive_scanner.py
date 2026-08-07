@@ -13,6 +13,7 @@ Subcommands
   static        Static source-code analysis on a local path
   init-scope    Write a sample scope JSON template to fill in
   tools         Show which Kali/recon tools are installed
+  import-report Normalize Nmap/ZAP/Nikto/Nuclei/OpenVAS reports
 
 Usage examples
 --------------
@@ -69,6 +70,7 @@ from engine.kali_wrapper import (
     run_ssl_check,
     generate_validation_tests,
 )
+from engine.enterprise_tools import import_report
 
 # ── Console helpers ───────────────────────────────────────────────────────────
 
@@ -293,6 +295,12 @@ def build_html_guide(target: str, scope: ScopeDocument,
         sev = f.get("severity","INFO").upper()
         counts[sev] = counts.get(sev, 0) + 1
 
+    summary_cards = "".join(
+        f'<div class="card"><div class="num" style="color:{sev_colors.get(severity, "#aaa")}">'
+        f'{counts.get(severity, 0)}</div><div class="lbl">{severity.title()}</div></div>'
+        for severity in ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
+    )
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -340,7 +348,7 @@ def build_html_guide(target: str, scope: ScopeDocument,
 
 <div class="summary">
   <div class="card"><div class="num">{len(findings)}</div><div class="lbl">Total</div></div>
-  {''.join(f'<div class="card"><div class="num" style="color:{sev_colors.get(s,\"#aaa\")}">{counts.get(s,0)}</div><div class="lbl">{s.title()}</div></div>' for s in ["CRITICAL","HIGH","MEDIUM","LOW","INFO"])}
+  {summary_cards}
 </div>
 
 <h2>Recon Findings ({len(findings)})</h2>
@@ -618,6 +626,24 @@ def cmd_tools(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_import_report(args: argparse.Namespace) -> int:
+    """Normalize an external scanner report into the common finding schema."""
+    _info(f"Loading scope document: {args.scope}")
+    try:
+        scope = load_scope(args.scope)
+        findings = import_report(args.tool, args.report_file, args.target, scope)
+    except (FileNotFoundError, ValueError, ScopeViolation) as exc:
+        _err(str(exc))
+        return 1
+
+    report = build_recon_json(args.target, scope, findings, None)
+    output = Path(args.output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
+    _ok(f"Imported {len(findings)} normalized finding(s) -> {output}")
+    return 0
+
+
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _default_prefix(target: str) -> str:
@@ -712,12 +738,28 @@ def _build_parser() -> argparse.ArgumentParser:
     p_tools = sub.add_parser("tools", help="Show installed Kali/recon tool status")
     p_tools.set_defaults(func=cmd_tools)
 
+    # -- import-report -------------------------------------------------------
+    p_import = sub.add_parser(
+        "import-report",
+        help="Normalize an external Nmap/ZAP/Nikto/Nuclei/OpenVAS report",
+    )
+    p_import.add_argument(
+        "tool",
+        choices=["nmap", "zap", "nikto", "nuclei", "openvas", "greenbone"],
+        help="Report producer",
+    )
+    p_import.add_argument("report_file", help="Path to the XML, JSON, or JSONL report")
+    p_import.add_argument("--target", required=True, help="Authorized target represented by the report")
+    p_import.add_argument("--scope", required=True, metavar="FILE", help="Path to signed scope JSON")
+    p_import.add_argument("--output", required=True, metavar="FILE", help="Normalized JSON output path")
+    p_import.set_defaults(func=cmd_import_report)
+
     return parser
 
 
-def main() -> int:
+def main(argv: Optional[List[str]] = None) -> int:
     parser = _build_parser()
-    args   = parser.parse_args()
+    args   = parser.parse_args(argv)
     return args.func(args)
 
 

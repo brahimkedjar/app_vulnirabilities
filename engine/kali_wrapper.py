@@ -58,7 +58,13 @@ _refresh_availability()
 
 def tool_status() -> Dict[str, str]:
     _refresh_availability()
-    return {t: ("installed" if v else "not found") for t, v in TOOL_AVAILABLE.items()}
+    status = {t: ("installed" if v else "not found") for t, v in TOOL_AVAILABLE.items()}
+    try:
+        from .enterprise_tools import enterprise_tool_status
+        status.update(enterprise_tool_status())
+    except Exception:
+        pass
+    return status
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -131,9 +137,12 @@ def run_nmap(target: str, scope: ScopeDocument, *,
     cmd = [
         "nmap",
         "-sV",              # version detection
+        "--version-light",  # bounded probe set
         "--script", "safe", # only NSE scripts tagged 'safe'
         "-Pn",              # skip host discovery ping
         "--open",           # only show open ports
+        "-T3",              # conservative timing profile
+        "--max-retries", "2",
         "-oX", xml_path,    # XML output
         host,
     ]
@@ -327,31 +336,26 @@ def run_nuclei(target: str, scope: ScopeDocument, *,
     cmd = [
         "nuclei",
         "-u", target,
-        "-tags", "safe,exposure,config,tech",   # no exploit templates
-        "-no-interactsh",                        # no OOB callbacks
+        "-tags", "exposure,config,tech,ssl",
+        "-exclude-tags", "fuzz,dos,intrusive,bruteforce,default-login,file-upload,rce",
+        "-disable-unsigned-templates",
+        "-no-interactsh",
+        "-rate-limit", "50",
+        "-bulk-size", "10",
+        "-concurrency", "10",
         "-silent",
-        "-json",
+        "-jsonl",
         "-o", out_path,
     ]
     rc, stdout, stderr = _run(cmd, timeout=timeout)
 
     findings: List[Dict] = []
-    SEV_MAP = {"critical": "CRITICAL", "high": "HIGH", "medium": "MEDIUM",
-               "low": "LOW", "info": "INFO", "unknown": "INFO"}
     try:
-        for line in Path(out_path).read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            obj = json.loads(line)
-            sev  = SEV_MAP.get(obj.get("info", {}).get("severity", "info"), "INFO")
-            name = obj.get("info", {}).get("name", obj.get("template-id", "nuclei"))
-            desc = obj.get("info", {}).get("description", "")
-            refs = obj.get("info", {}).get("reference", []) or []
-            matched = obj.get("matched-at", target)
-            findings.append(_finding("nuclei", f"NUCLEI-{obj.get('template-id','X').upper()[:30]}",
-                                      name, sev, desc or matched,
-                                      obj.get("info", {}).get("remediation", ""),
-                                      matched, refs))
+        from .enterprise_tools import parse_nuclei_jsonl
+        findings = parse_nuclei_jsonl(
+            Path(out_path).read_text(encoding="utf-8", errors="replace"),
+            target,
+        )
     except Exception:
         pass
     finally:

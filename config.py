@@ -33,6 +33,9 @@ TOOL_PATHS: dict[str, str] = {
     "dnsrecon":  os.environ.get("DNSRECON_PATH",  "dnsrecon"),
     "sublist3r": os.environ.get("SUBLIST3R_PATH", "sublist3r"),
     "httpx":     os.environ.get("HTTPX_PATH",     "httpx"),
+    "zap":       os.environ.get("ZAP_BASELINE_PATH", "zap-baseline.py"),
+    "nikto":     os.environ.get("NIKTO_PATH", "nikto"),
+    "gvm_cli":   os.environ.get("GVM_CLI_PATH", "gvm-cli"),
 }
 
 # ── Scan defaults ─────────────────────────────────────────────────────────────

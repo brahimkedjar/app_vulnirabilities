@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VulnScan Pro Control Center</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/app.css">
 </head>
 <body>
@@ -33,7 +34,7 @@
           and export polished reports without touching raw command-line flags every time.
         </p>
       </div>
-      <div class="hero-grid">
+      <div class="hero-grid" aria-label="Scanner capabilities">
         <div class="hero-card">
           <span class="hero-value">Code</span>
           <p>Static analysis, taint flow, secrets, and dependency audit.</p>
@@ -90,7 +91,15 @@
             </label>
           </div>
 
-          <section class="subpanel">
+          <details class="advanced-options">
+            <summary>
+              <span>
+                <strong>Web profile and authentication</strong>
+                <small>Scope, pacing, headers, and session cookies</small>
+              </span>
+              <span class="summary-action">Configure</span>
+            </summary>
+            <section class="subpanel">
             <div class="subpanel-head">
               <div>
                 <p class="eyebrow">Web Profile</p>
@@ -127,7 +136,8 @@
                 <textarea id="cookies-input" rows="4" placeholder="session=abc123&#10;csrftoken=xyz456"></textarea>
               </label>
             </div>
-          </section>
+            </section>
+          </details>
 
           <div class="toggle-grid">
             <label class="toggle-card">
@@ -172,6 +182,7 @@
         </form>
       </section>
 
+      <aside class="side-stack" aria-label="Scan status and authorization">
       <section class="panel scope-panel">
         <div class="section-head">
           <div>
@@ -252,6 +263,7 @@
         </div>
         <div id="pipeline-events" class="pipeline-events"></div>
       </section>
+      </aside>
     </section>
 
     <section class="results-grid">

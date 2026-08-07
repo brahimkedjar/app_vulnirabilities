@@ -1,0 +1,48 @@
+{
+  "name": "@brahimkedjar/vulnscan-client",
+  "version": "2.0.0",
+  "description": "Typed JavaScript client for the VulnScan Pro local assessment API.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "prepublishOnly": "npm test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "application-security",
+    "devsecops",
+    "vulnerability-scanner",
+    "sast",
+    "dast"
+  ],
+  "author": "Brahim Kedjar",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/brahimkedjar/app_vulnirabilities.git",
+    "directory": "packages/js-client"
+  },
+  "bugs": {
+    "url": "https://github.com/brahimkedjar/app_vulnirabilities/issues"
+  },
+  "homepage": "https://github.com/brahimkedjar/app_vulnirabilities#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}
+

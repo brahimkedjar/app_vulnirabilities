@@ -1,0 +1,35 @@
+name: VulnScan Pro
+description: Scan a repository and produce a SARIF security report.
+author: Brahim Kedjar
+branding:
+  icon: shield
+  color: green
+inputs:
+  target:
+    description: File or directory to scan.
+    required: false
+    default: .
+  fail-on:
+    description: Lowest severity that fails the action.
+    required: false
+    default: HIGH
+  min-severity:
+    description: Lowest severity included in the report.
+    required: false
+    default: LOW
+  output:
+    description: SARIF output path relative to the workspace.
+    required: false
+    default: vulnscan.sarif
+outputs:
+  sarif:
+    description: Path to the generated SARIF report.
+runs:
+  using: docker
+  image: Dockerfile.action
+  args:
+    - ${{ inputs.target }}
+    - ${{ inputs.fail-on }}
+    - ${{ inputs.min-severity }}
+    - ${{ inputs.output }}
+

@@ -1,35 +1,38 @@
-FROM kalilinux/kali-rolling
+FROM python:3.13-slim AS builder
 
-# Install Python + Kali recon tools (safe/passive subset only)
-RUN apt-get update -q && apt-get install -y -q \
-        python3 python3-pip \
-        nmap \
-        whatweb \
-        gobuster \
-        nuclei \
-        amass \
-        dnsrecon \
-        sublist3r \
-        httpx-toolkit \
-        sslyze \
-    && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /app
+WORKDIR /build
 COPY . .
+RUN python -m pip wheel --no-deps --wheel-dir /wheels .
 
-# Optional: install requests for pentest_scanner.py / lab usage
-RUN pip3 install --no-cache-dir requests --break-system-packages 2>/dev/null || true
+FROM python:3.13-slim AS runtime
 
-# Reports volume
-RUN mkdir -p /reports /var/log
-VOLUME ["/reports"]
+LABEL org.opencontainers.image.title="VulnScan Pro" \
+      org.opencontainers.image.description="Defensive application security assessment toolkit" \
+      org.opencontainers.image.source="https://github.com/brahimkedjar/app_vulnirabilities" \
+      org.opencontainers.image.licenses="Apache-2.0"
 
-# Expose web UI
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    WEB_HOST=0.0.0.0 \
+    WEB_PORT=8765 \
+    REPORTS_DIR=/reports \
+    LOG_FILE=/tmp/vulnscan.log
+
+RUN groupadd --system --gid 10001 vulnscan \
+    && useradd --system --uid 10001 --gid vulnscan --home-dir /home/vulnscan --create-home vulnscan \
+    && mkdir -p /reports /scopes \
+    && chown -R vulnscan:vulnscan /reports /scopes
+
+COPY --from=builder /wheels /wheels
+RUN python -m pip install --no-cache-dir /wheels/*.whl "requests>=2.28" \
+    && rm -rf /wheels
+
+USER 10001:10001
+WORKDIR /home/vulnscan
+VOLUME ["/reports", "/scopes"]
 EXPOSE 8765
 
-ENV REPORTS_DIR=/reports \
-    LOG_FILE=/var/log/defensive_scanner.log \
-    WEB_HOST=0.0.0.0 \
-    WEB_PORT=8765
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/api/health', timeout=3)"
 
-CMD ["python3", "vulnscan_web.py", "--host", "0.0.0.0", "--port", "8765", "--no-browser"]
+CMD ["vulnscan-web", "--host", "0.0.0.0", "--port", "8765", "--no-browser"]
