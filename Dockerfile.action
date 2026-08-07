@@ -1,0 +1,12 @@
+FROM python:3.13-slim AS builder
+WORKDIR /build
+COPY . .
+RUN python -m pip wheel --no-deps --wheel-dir /wheels .
+
+FROM python:3.13-slim
+COPY --from=builder /wheels /wheels
+RUN python -m pip install --no-cache-dir /wheels/*.whl \
+    && rm -rf /wheels
+COPY scripts/github_action.py /usr/local/bin/vulnscan-action
+ENTRYPOINT ["python", "/usr/local/bin/vulnscan-action"]
+

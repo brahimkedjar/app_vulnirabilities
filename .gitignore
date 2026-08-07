@@ -6,6 +6,13 @@ __pycache__/
 venv/
 .env
 .claude/
+.vercel/
+build/
+dist/
+release-dist/
+*.egg-info/
+*.tgz
+*.sarif
 
 # Local scan artifacts
 anam_.html
@@ -15,3 +22,9 @@ ULTIMATE_ADHAHI_LOOT.json
 vulns.json
 website_scan.json
 web_scan.sarif
+
+# Local browser verification artifacts
+.edge-headless-desktop/
+.edge-headless-mobile/
+ui-desktop.png
+ui-mobile.png

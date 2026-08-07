@@ -283,7 +283,7 @@ class WebUiV2Tests(unittest.TestCase):
     def test_health_returns_version_2(self):
         body = self._get("/api/health")
         self.assertEqual(body["status"], "ok")
-        self.assertEqual(body["version"], "2.0")
+        self.assertEqual(body["version"], "2.0.0")
 
     def test_tools_endpoint_returns_dict(self):
         body = self._get("/api/tools")

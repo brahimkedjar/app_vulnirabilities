@@ -56,6 +56,10 @@ PERMITTED_TEST_IDS = {
     "sublist3r_passive",
     "httpx_probe",
     "aquatone_passive",
+    # v3 - enterprise defensive assessment integrations
+    "zap_baseline",
+    "nikto_baseline",
+    "external_report_import",
 }
 
 _DATE_FMT = "%Y-%m-%d"
@@ -209,7 +213,16 @@ def create_sample_scope(path: str, target_host: str = "example.com") -> None:
             {
                 "host": target_host,
                 "ip_ranges": [],
-                "permitted_tests": ["passive_recon", "port_scan", "web_scan", "header_check", "ssl_check"]
+                "permitted_tests": [
+                    "passive_recon",
+                    "port_scan",
+                    "web_scan",
+                    "header_check",
+                    "ssl_check",
+                    "zap_baseline",
+                    "nikto_baseline",
+                    "external_report_import",
+                ]
             }
         ],
         "excluded_tests": ["brute_force", "dos", "exploit"]

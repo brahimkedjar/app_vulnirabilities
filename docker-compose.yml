@@ -1,34 +1,44 @@
-version: "3.9"
-
 services:
   vulnscan:
-    build: .
-    image: vulnscan-pro:latest
-    container_name: vulnscan-pro
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vulnscan-pro:2.0.0
     ports:
-      - "8765:8765"
+      - "127.0.0.1:8765:8765"
     volumes:
       - ./reports:/reports
-      - ./scopes:/app/scopes:ro   # mount scope JSON files read-only
+      - ./scopes:/scopes:ro
     environment:
-      WEB_HOST: "0.0.0.0"
-      WEB_PORT: "8765"
-      REPORTS_DIR: "/reports"
-      LOG_FILE: "/var/log/defensive_scanner.log"
       MAX_SCAN_WORKERS: "4"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: unless-stopped
-    read_only: false
+  vulnscan-enterprise:
+    profiles: ["enterprise"]
+    build:
+      context: .
+      dockerfile: Dockerfile.enterprise
+    image: vulnscan-pro:2.0.0-enterprise
+    ports:
+      - "127.0.0.1:8766:8765"
+    volumes:
+      - ./reports:/reports
+      - ./scopes:/scopes:ro
+    environment:
+      MAX_SCAN_WORKERS: "2"
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
     cap_add:
-      - NET_RAW      # required by nmap for raw socket scans
-      - NET_ADMIN
-    healthcheck:
-      test: ["CMD", "python3", "-c",
-             "import urllib.request; urllib.request.urlopen('http://localhost:8765/api/health')"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
+      - NET_RAW
+    restart: unless-stopped

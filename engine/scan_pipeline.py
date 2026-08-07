@@ -47,6 +47,7 @@ from .kali_wrapper import (
     run_amass, run_dnsrecon, run_sublist3r, run_httpx,
     generate_validation_tests,
 )
+from .enterprise_tools import run_nikto_baseline, run_zap_baseline
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +102,8 @@ class ScanPipeline:
             self._phase2_dns(parallel=True)
             self._phase3_web(parallel=True)
             self._phase4_content()
-            self._phase5_tls()
+            self._phase5_enterprise_web()
+            self._phase6_tls()
         except Exception as exc:
             self._emit("error", "pipeline", f"Pipeline error: {exc}", 95)
             logger.exception("Pipeline error for %s", self.target)
@@ -156,12 +158,25 @@ class ScanPipeline:
     def _phase4_content(self) -> None:
         self._emit("phase_start", "content", "Phase 4: Content discovery", 65)
         self._safe_run("gobuster", run_gobuster, self.target, self.scope, timeout=self.tool_timeout)
-        self._emit("progress", "gobuster", "gobuster complete.", 75)
+        self._emit("progress", "gobuster", "gobuster complete.", 72)
         self._safe_run("nuclei", run_nuclei, self.target, self.scope, timeout=self.tool_timeout)
-        self._emit("phase_done", "content", "Content discovery complete.", 85)
+        self._emit("phase_done", "content", "Content discovery complete.", 80)
 
-    def _phase5_tls(self) -> None:
-        self._emit("phase_start", "ssl", "Phase 5: TLS/SSL check", 85)
+    def _phase5_enterprise_web(self) -> None:
+        self._emit("phase_start", "enterprise-web", "Phase 5: ZAP and Nikto defensive baselines", 80)
+        tasks = [
+            ("zap", lambda: self._safe_run(
+                "zap", run_zap_baseline, self.target, self.scope, timeout=max(self.tool_timeout, 180)
+            )),
+            ("nikto", lambda: self._safe_run(
+                "nikto", run_nikto_baseline, self.target, self.scope, timeout=max(self.tool_timeout, 180)
+            )),
+        ]
+        self._run_tasks(tasks, start_pct=80, end_pct=92, parallel=True)
+        self._emit("phase_done", "enterprise-web", "Enterprise web baselines complete.", 92)
+
+    def _phase6_tls(self) -> None:
+        self._emit("phase_start", "ssl", "Phase 6: TLS/SSL check", 92)
         self._safe_run("ssl_check", run_ssl_check, self.target, self.scope, timeout=60)
         self._emit("phase_done", "ssl", "TLS check complete.", 100)
 

@@ -1,0 +1,17 @@
+.git
+.github
+.claude
+.edge-headless-*
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.png
+*.sarif
+*.log
+dist
+build
+reports
+scan_results
+*.egg-info
+
